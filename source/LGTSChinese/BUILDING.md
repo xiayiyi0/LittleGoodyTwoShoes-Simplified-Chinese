@@ -12,7 +12,7 @@ BepInEx 插件, 通过 Harmony 钩子拦截游戏本地化取词, 按 **RefKey**
 → `Gridly.GridlyLocal.GetStringData(tab, recordID)`, `recordID` 就是译本记录键。
 所以主路径是挂 `GridlyLocal.GetStringData` 的 postfix: 命中 `by_refkey` 返回该行专属译文,
 未命中放行。I2 与 TMP 两个钩子是**兜底**, 覆盖 UI 短键、AT 漏翻、Timeline 旁白等
-不带记录键的串。两条路径并存, 见 `tools/PIPELINE.md`「两条取词路径」。
+不带记录键的串。
 
 四个数据载体 (口径必须分列统计, 禁用合并数字):
 
@@ -26,7 +26,7 @@ BepInEx 插件, 通过 Harmony 钩子拦截游戏本地化取词, 按 **RefKey**
 
 TMP 兜底钩子先查 display（**没有 by_refkey 兜底**；by_refkey 只服务 Gridly 精确路径），
 再走模板/恋人弹窗规则，覆盖 Timeline 旁白等非 Gridly 正文文本。
-三层词典如何从译本 CSV 同步生成, 见仓库根目录 `tools/PIPELINE.md`。
+三层词典可由 `docs/` 下的双语译本 CSV 通过 `tools/apply_translation.py` 与 `tools/rebuild_at.py` 同步生成。
 
 ## 两个源文件的分工 (v1.3.33 起)
 
@@ -34,15 +34,6 @@ TMP 兜底钩子先查 display（**没有 by_refkey 兜底**；by_refkey 只服�
                  噪声判定 / 整句包色回包 / 道具复合弹窗。只 using System.*,
                  不得出现 UnityEngine / BepInEx / Harmony。
     Plugin.cs    Unity 接线层: Harmony 钩子、组件路径判定、DIAG 落盘、字体通道。
-
-这样分层是为了**能在游戏外验证规则**: `tools/selftest.py` 把 `Core.cs` +
-`selftest/SelfTest.cs` 单独编译成 `selftest.exe` (不引用任何 Unity 程序集), 跑 126 条用例 +
-三本真词典的"C# 解析器 == 标准库 json"逐字节比对。改规则先跑它, 不用等进游戏看那一屏。
-
-    python tools\selftest.py        # 报告写入 tools/acceptance/selftest_v<VER>.txt
-
-新加任何规则时: 先写成 `Core.cs` 里的纯函数, 再在 `selftest/SelfTest.cs` 补用例。
-`selftest/` 已被 csproj 的 `<Compile Remove>` 排除, 不会被编进插件 DLL。
 
 ## 构建 (无需安装 .NET SDK)
 本机只装了 .NET 运行时、无 SDK。改用系统自带的 Framework C# 编译器 (C# 5) 直接编译:
@@ -61,14 +52,14 @@ TMP 兜底钩子先查 display（**没有 by_refkey 兜底**；by_refkey 只服�
 
 **版本号只有一个来源**: `Core.cs` 里的 `internal const string VER` (v1.3.33 起;
 此前在 `Plugin.cs`)。`Plugin.VER`、`[assembly: AssemblyVersion]` /
-`[assembly: AssemblyFileVersion]`、DIAG 首行、自检报告都由它派生,
+`[assembly: AssemblyFileVersion]` 与 DIAG 首行都由它派生,
 in-box csc 会把 assembly 特性写进 Win32 版本资源 —— 即"右键 DLL → 属性 → 详细信息"
 看到的文件版本。因此改版本只需改 `Core.VER` 一处, 日志、BepInPlugin 元数据、
-文件属性、自检报告不会漂移。
+文件属性不会漂移。
 (历史问题: v1.3.23 及以前未声明 assembly 特性, 文件版本显示为 `0.0.0.0`。)
 
 csc 每次编译会重新生成 ModuleVersionId, 所以**构建不是逐字节可复现的**;
-对外比对请以发布包内 `SHA256SUMS.txt` 为准, 不要跨机器比 DLL 哈希。
+对外比对请以发布页附件 `SHA256SUMS.txt` 为准, 不要跨机器比 DLL 哈希。
 
 ## 部署结构
     <游戏>/BepInEx/plugins/LGTSChinese/
